@@ -45,6 +45,9 @@ h1{font-size:1.5rem;font-weight:700} h2{font-size:1.1rem;font-weight:600} h3{fon
 
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100%}
 .app>*{min-width:0}
+.ficha-g{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.ficha-foto{position:sticky;top:0}.ficha-foto img{width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block;margin-top:4px}
+@media (max-width:900px){.ficha-g{grid-template-columns:1fr}.ficha-foto{position:static;order:-1}}
 .side{background:var(--surface);border-right:1px solid var(--line);padding:20px 12px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
 .brand{padding:0 8px}
 .brand b{font-family:var(--f-display);font-size:1.15rem;display:block}
@@ -158,6 +161,7 @@ tr.click:hover td{background:var(--surface-2)}
 .overlay{position:fixed;inset:0;background:rgba(10,15,12,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 16px;z-index:50;overflow-y:auto}
 .modal{background:var(--surface);border-radius:10px;box-shadow:var(--shadow);width:min(760px,100%);border:1px solid var(--line)}
 .modal.wide{width:min(980px,100%)}
+.modal.xwide{width:min(1320px,100%)}
 .modal-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .modal-b{padding:18px 20px;display:grid;gap:16px}
 .modal-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -229,6 +233,11 @@ body.simples .page-head p{display:none}
 .bigin{font-size:30px!important;padding:12px 14px!important;width:100%;font-family:var(--f-mono)}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}
 .chk input{width:18px;height:18px}
+#tourSpot{position:fixed;z-index:90;border-radius:12px;box-shadow:0 0 0 4px #F76707,0 0 0 9999px rgba(10,15,12,.55);pointer-events:none;transition:all .25s ease}
+#tourBox{position:fixed;z-index:95;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:16px;width:min(390px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-top:4px solid #F76707;border-radius:14px;box-shadow:var(--shadow);padding:18px;display:grid;gap:10px}
+#tourBox h3{font-size:1.15rem}#tourBox p{margin:0;font-size:15px;line-height:1.5}
+.tbar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}.tbar i{display:block;height:100%;background:#F76707}
+@media (prefers-reduced-motion:reduce){#tourSpot{transition:none}}
 @media (max-width:820px){
   .app{grid-template-columns:1fr}
   .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));gap:10px}
@@ -481,6 +490,7 @@ function render(){
         <label class="f">Ver como
           <select id="perfilSel"><option value="producao" ${PERFIL==='producao'?'selected':''}>Produção</option><option value="diretor" ${PERFIL==='diretor'?'selected':''}>Diretor</option><option value="adm" ${PERFIL==='adm'?'selected':''}>Administrativo</option></select>
         </label>
+        <button class="btn sm pri" data-act="tourMenu">Treinamento guiado</button>
         <button class="btn sm" data-act="resetDemo">Restaurar exemplo</button>` : `
         <span class="mode"><span class="dot ok"></span>${esc(USER?.email||'')}</span>
         <span class="muted">Perfil: ${{producao:'Produção', diretor:'Diretor', adm:'Administrativo'}[PERFIL]}</span>
@@ -509,7 +519,7 @@ function vPainel(){
 
   return `
   <div class="page-head"><div><div class="eyebrow">${fd(h)}</div><h1>Painel da produção</h1></div>
-    <div class="actions edit-only"><button class="btn" data-act="importar">Importar PDF</button><button class="btn" data-act="novoPedido">Lançar pedido</button><button class="btn pri" data-act="novaBatida">Nova batida</button></div></div>
+    <div class="actions edit-only"><button class="btn" data-act="importar">Importar pedido</button><button class="btn" data-act="novoPedido">Lançar pedido</button><button class="btn pri" data-act="novaBatida">Nova batida</button></div></div>
   <div class="grid g-kpi" style="margin-bottom:16px">
     <div class="panel kpi"><div class="eyebrow">Produzido hoje</div><div class="v">${nf(kgHoje)} <small>kg</small></div><div class="s">${prodHoje.length} batida(s) · ${progHoje.length} ainda programada(s) hoje</div></div>
     <div class="panel kpi"><div class="eyebrow">Demanda sem programação</div><div class="v">${nf(pendKg)} <small>kg</small></div><div class="s">${abertos.length} pedido(s) em aberto</div></div>
@@ -573,7 +583,7 @@ function vPedidos(){
   const MAX = 150;
   return `
   <div class="page-head"><div><h1>Pedidos</h1><p>Pedidos de venda vindos do comercial. O número é o mesmo do sistema de vendas, e é por ele que os dois sistemas conversam.</p></div>
-    <div class="actions ped-edit"><button class="btn" data-act="novoPedido">Lançar manualmente</button><button class="btn pri" data-act="importar">Importar PDF</button></div></div>
+    <div class="actions ped-edit"><button class="btn" data-act="novoPedido">Lançar manualmente</button><button class="btn pri" data-act="importar">Importar PDF ou foto</button></div></div>
   <div class="actions" style="margin-bottom:12px;justify-content:space-between">
     <div class="tabs">${[['aberto','Em aberto'],['pronto','Prontos p/ expedir'],['expedido','Expedidos'],['todos','Todos']].map(([k,t]) => `<button class="tab ${PED_FILTRO===k&&!q?'on':''}" data-act="pedFiltro" data-k="${k}">${t} <span class="muted">${all.filter(F[k]).length}</span></button>`).join('')}</div>
     <input id="pedBusca" type="search" placeholder="Buscar nº do pedido, cliente ou lote" value="${esc(PED_BUSCA)}" style="flex:1;max-width:340px;min-width:200px" aria-label="Buscar pedido">
@@ -928,7 +938,7 @@ function vCadastros(){
   <div class="page-head"><div><h1>Cadastros</h1><p>Produtos com a fórmula para ${CAPACIDADE} kg, matérias-primas e a numeração de lotes.</p></div></div>
   <div class="tabs" style="margin-bottom:12px">${[['produtos','Produtos'],['materias','Matérias-primas'],['config','Configurações']].map(([k,t]) => `<button class="tab ${CAD_TAB===k?'on':''}" data-act="cadTab" data-k="${k}">${t}</button>`).join('')}</div>
   ${CAD_TAB==='produtos' ? `
-    <section class="panel"><div class="panel-h"><h2>Produtos</h2><button class="btn sm pri edit-only" data-act="produto">+ Produto</button></div>
+    <section class="panel"><div class="panel-h"><h2>Produtos</h2><div class="actions edit-only"><button class="btn sm" data-act="fichaFoto">Fórmula por foto</button><button class="btn sm pri" data-act="produto">+ Produto</button></div></div>
     <div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Produto</th><th>Embalagem</th><th>Fórmula (${CAPACIDADE} kg)</th></tr></thead><tbody>
     ${produtos().map(p => `<tr class="click" data-act="produto" data-id="${p.id}"><td class="mono"><b>${esc(p.codigo)}</b> ${p.codigoConfirmado===false?'<span class="pill warn">confirmar</span>':''}</td><td>${esc(p.nome)}</td><td class="small">1 kg · caixa ${p.unPorCaixa||10} un</td><td class="small">${p.formula?.length ? p.formula.map(f => `${esc(S.materias[f.mpId]?.nome||'?')} <span class="mono">${nf(f.kgPor500)}</span>`).join(' · ') : '<span class="muted">sem fórmula</span>'}</td></tr>`).join('')}
     </tbody></table></div></section>
@@ -987,7 +997,7 @@ async function salvarProduto(id){
   closeModal(); toast('Produto salvo');
 }
 function modalMateria(id){
-  const m = id ? S.materias[id] : {nome:'', unidade:'kg', controlaLote:false, prazoEntrega:7, diasSeguranca:5, diasCobertura:30};
+  const m = id ? S.materias[id] : {nome:'', unidade:'kg', controlaLote:true, prazoEntrega:7, diasSeguranca:7, diasCobertura:90};
   const ro = !canEdit() ? 'disabled' : '';
   openModal(`
     <div class="modal-h"><div><div class="eyebrow">Matéria-prima</div><h2>${id?esc(m.nome):'Nova matéria-prima'}</h2></div><button class="btn ghost" data-act="close" aria-label="Fechar">✕</button></div>
@@ -998,8 +1008,8 @@ function modalMateria(id){
       <label class="f span2">Fornecedor principal<input id="mpForn" value="${esc(m.fornecedor||'')}" ${ro}></label>
       <label class="f">Prazo de entrega (dias)<input id="mpPrazo" type="number" min="1" value="${m.prazoEntrega??7}" ${ro}></label>
       <label class="f">Compra em múltiplos de<input id="mpMult" type="number" min="0" step="any" value="${m.multiploCompra||''}" placeholder="ex.: 25 (saco)" ${ro}></label>
-      <label class="f">Estoque de segurança (dias)<input id="mpSeg" type="number" min="0" value="${m.diasSeguranca??5}" ${ro}></label>
-      <label class="f">Comprar para (dias de consumo)<input id="mpCob" type="number" min="1" value="${m.diasCobertura??30}" ${ro}></label>
+      <label class="f">Estoque de segurança (dias)<input id="mpSeg" type="number" min="0" value="${m.diasSeguranca??7}" ${ro}></label>
+      <label class="f">Comprar para (dias de consumo)<input id="mpCob" type="number" min="1" value="${m.diasCobertura??90}" ${ro}></label>
       <label class="f">Estoque mínimo fixo (opcional)<input id="mpMin" type="number" min="0" step="any" value="${m.estoqueMinimo||''}" placeholder="calculado" ${ro}></label>
     </div>
     <div class="note small">O ponto de reposição é calculado pelo consumo médio dos últimos 30 dias × (prazo de entrega + dias de segurança). Preencha o estoque mínimo fixo só se quiser substituir esse cálculo.</div><div class="err" id="mpErr"></div></div>
@@ -1031,7 +1041,7 @@ function consumoMedioDia(id){
 }
 function situacaoMP(m){
   const saldo = saldoMP(m.id), comp = comprometidoMP(m.id), cmd = consumoMedioDia(m.id);
-  const lead = +m.prazoEntrega || 7, seg = m.diasSeguranca ?? 5, cob = m.diasCobertura ?? 30;
+  const lead = +m.prazoEntrega || 7, seg = m.diasSeguranca ?? 7, cob = m.diasCobertura ?? 90;
   const disp = saldo - comp;
   const ponto = +m.estoqueMinimo > 0 ? +m.estoqueMinimo : Math.max(cmd*(lead+seg), comp);
   const dur = cmd > 0 ? disp/cmd : Infinity;
@@ -1283,47 +1293,319 @@ async function textoPdf(file){
   }
   return out;
 }
+const ehImagem = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name);
+/* Prepara a foto: reduz, e usa o canal azul, que apaga a caneta azul das anotações e mantém o impresso preto */
+async function prepararFoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Formato de imagem não suportado. Use JPG ou PNG.')); i.src = url; });
+    const k = Math.min(1, 2200 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    const h = new Array(256).fill(0); for (let i = 0; i < a.length; i += 4) h[a[i+2]]++;
+    const tot = a.length/4; let lo = 0, hi = 255, acc = 0; for (let v = 0; v < 256; v++){ acc += h[v]; if (acc < tot*0.02) lo = v; if (acc < tot*0.98) hi = v; }
+    const span = Math.max(1, hi - lo);
+    for (let i = 0; i < a.length; i += 4){ const v = Math.max(0, Math.min(255, (a[i+2]-lo)*255/span)); a[i] = a[i+1] = a[i+2] = v; }
+    g.putImageData(d, 0, 0);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function textoFoto(file, prog){
+  OCR_PROG = (st, p) => { if (/recogniz/.test(st) && prog) prog(p); };
+  const w = await ocrWorker();
+  const canvas = await prepararFoto(file);
+  try {
+    const { data } = await w.recognize(canvas);
+    return data.text.split('\n').map(l => l.replace(/\s+$/,'')).filter(l => l.trim());
+  } finally { OCR_PROG = null; }
+}
+/* ---------- LEITURA DE FOTO (OCR no navegador, Tesseract) ---------- */
+const OCR_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+let OCR_P = null, OCR_W = null, OCR_PROG = null;
+function ocrWorker(){
+  return OCR_P ||= (async () => {
+    let local = true;
+    try { await loadScript('ocr/tesseract.min.js'); } catch(e){ local = false; await loadScript(OCR_CDN); }
+    const base = new URL('ocr/', location.href).href;
+    const opts = {logger: m => { if (OCR_PROG && m.progress != null) OCR_PROG(m.status, m.progress); }};
+    if (local) Object.assign(opts, {workerPath:base+'worker.min.js', corePath:base, langPath:base, workerBlobURL:false});
+    OCR_W = await Tesseract.createWorker('por', 1, opts);
+    await OCR_W.setParameters({preserve_interword_spaces:'1'});
+    return OCR_W;
+  })().catch(e => { OCR_P = null; throw e; });
+}
+async function canvasDeFoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Não consegui abrir a imagem.')); i.src = url; });
+    const s = Math.min(1, 3000 / Math.max(img.naturalWidth, 1));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth*s); c.height = Math.round(img.naturalHeight*s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+/* devolve linhas com segmentos {t, x} (x em fração da largura) */
+function linhasOCR(data, W, H){
+  return data.lines.map(l => {
+    const ws = l.words.filter(w => w.text.trim()); const segs = []; let cur = null;
+    ws.forEach(w => { if (cur && w.bbox.x0 - cur.x1 < W*0.028){ cur.t += ' ' + w.text; cur.x1 = w.bbox.x1; } else { cur = {t:w.text, x0:w.bbox.x0, x1:w.bbox.x1}; segs.push(cur); } });
+    return {text: segs.map(s => s.t).join('   '), segs: segs.map(s => ({t:s.t, x:s.x0/W, x1:s.x1/W})), y:l.bbox.y0/H};
+  }).filter(l => l.text.trim());
+}
+const RE_QTD = /(\d+(?:[.,]\d+)?)\s*(kgs?|k9|grm|grs?|gm|gem|ge|g)\b/i;
+async function lerFoto(file, modo, prog){
+  OCR_PROG = prog; const w = await ocrWorker(); const c = await canvasDeFoto(file);
+  let {data} = await w.recognize(c);
+  const p1 = linhasOCR(data, c.width, c.height);
+  if (modo !== 'formula'){ OCR_PROG = null; return p1; }
+  // 2ª leitura: apaga as colunas de lote e validade (escritas à mão) à direita das quantidades
+  const xs = [];
+  data.lines.forEach(l => l.words.forEach((wd, i, a) => { const t = wd.text, nx = a[i+1];
+    if (/^\d+([.,]\d+)?(kgs?|grm|gm|g)$/i.test(t)) xs.push(wd.bbox.x1);
+    else if (/^\d+([.,]\d+)?$/.test(t) && nx && /^(kgs?|grm|grs?|gm|gem|g)\b/i.test(nx.text)) xs.push(nx.bbox.x1); }));
+  let p2 = [];
+  if (xs.length >= 2){ xs.sort((a,b) => a-b); const cut = xs[Math.floor(xs.length*0.8)] + c.width*0.04;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(cut, 0, c.width-cut, c.height);
+    ({data} = await w.recognize(c)); p2 = linhasOCR(data, c.width, c.height); }
+  OCR_PROG = null;
+  return {p1, p2};
+}
+/* semelhança entre nomes (bigramas), para ligar o que foi lido ao cadastro */
+function simil(a, b){
+  a = normNome(a); b = normNome(b); if (!a || !b) return 0; if (a === b) return 1;
+  const bg = s => { const m = new Map(); for (let i=0;i<s.length-1;i++){ const k = s.slice(i,i+2); m.set(k,(m.get(k)||0)+1); } return m; };
+  const A = bg(a), B = bg(b); let inter = 0; A.forEach((v,k) => { if (B.has(k)) inter += Math.min(v, B.get(k)); });
+  return 2*inter / Math.max(1, (a.length-1)+(b.length-1));
+}
+function melhorProduto(desc){ let best = null, sc = 0; Object.values(S.produtos).forEach(p => { const s = simil(desc, p.nome); if (s > sc){ sc = s; best = p; } }); return sc >= 0.7 ? best : null; }
+function melhorMP(nome){ let best = null, sc = 0; Object.values(S.materias).forEach(m => { const s = simil(nome, m.nome); if (s > sc){ sc = s; best = m; } }); return sc >= 0.62 ? best : null; }
+const limpa = s => String(s||'').replace(/[|\[\]{}“”"'_=~^`»«]+/g,' ').replace(/\s+/g,' ').replace(/^[-–—:;.,\s]+|[-–—:;,\s]+$/g,'').trim();
+const pareceTexto = s => { const l = (s.match(/[A-Za-zÀ-ú]/g)||[]).length; return l >= 3 && l/Math.max(1,s.replace(/\s/g,'').length) > 0.6; };
+
+/* ficha de produção (POP) → produto + linhas de fórmula */
+const ehMaterial = t => pareceTexto(t) && /[A-ZÀ-Ú]{4,}/.test(t);
+function linhasFicha(linhas){
+  let ini = linhas.findIndex(l => /Mat[ée]ria|Ingrediente/i.test(l.text)); if (ini < 0) ini = linhas.findIndex(l => /Produto/i.test(l.text));
+  let fim = linhas.findIndex((l,k) => k > ini && /Respons[áa]vel|Monitor da Qual/i.test(l.text)); if (fim < 0) fim = linhas.length;
+  const brutas = linhas.slice(ini+1, fim).map(l => {
+    const qs = l.segs.find(s => RE_QTD.test(s.t)), qx = qs ? qs.x : 0.58;
+    const r = {y:l.y, mat:'', fab:'', qtd:null, lido:''};
+    l.segs.forEach(s => { if (s === qs || s.x >= qx - 0.01) return; if (s.x < 0.33){ if (ehMaterial(s.t)) r.mat += ' ' + s.t; } else if (pareceTexto(s.t)) r.fab += ' ' + s.t; });
+    if (qs){ const m = qs.t.match(RE_QTD); let v = +m[1].replace(',','.'); if (!/^k/i.test(m[2])) v = v/1000; if (v > 500) v = v/1000; r.qtd = Math.round(v*1000)/1000; r.lido = m[0]; }
+    r.mat = limpa(r.mat); r.fab = limpa(r.fab); return r;
+  }).filter(r => r.mat || r.qtd != null || r.fab);
+  const out = [];
+  for (let k = 0; k < brutas.length; k++){
+    const r = brutas[k], prev = out[out.length-1];
+    if (r.mat){
+      if (prev && prev.qtd == null && r.qtd == null && /\([^)]*$/.test(prev.mat)){ prev.mat += ' ' + r.mat; prev.fab = limpa(prev.fab + ' ' + r.fab); continue; }
+      if (prev && /\([^)]*$/.test(prev.mat) && /^[^(]*\)/.test(r.mat)){ prev.mat += ' ' + r.mat; prev.fab = limpa(prev.fab + ' ' + r.fab); if (prev.qtd == null && r.qtd != null){ prev.qtd = r.qtd; prev.lido = r.lido; } continue; }
+      out.push({...r});
+    } else if (r.qtd != null){   // quantidade numa linha sem nome: vai para a próxima linha sem quantidade, ou para a anterior
+      const nx = brutas[k+1];
+      if (nx && nx.mat && nx.qtd == null && nx.y - r.y < 0.03){ nx.qtd = r.qtd; nx.lido = r.lido; nx.fab = limpa(r.fab + ' ' + nx.fab); }
+      else if (prev && prev.qtd == null){ prev.qtd = r.qtd; prev.lido = r.lido; }
+    } else if (prev && r.fab && r.y - prev.y < 0.03) prev.fab = limpa(prev.fab + ' ' + r.fab);
+  }
+  return out;
+}
+function parseFicha(lido){
+  const p1 = lido.p1 || lido, p2 = lido.p2 || [];
+  const r = {produtoTxt:'', itens:[]};
+  const lp = p1.find(l => /Produto\s*[:;]/i.test(l.text)) || p2.find(l => /Produto\s*[:;]/i.test(l.text));
+  if (lp){ const m = lp.text.match(/Produto\s*[:;]\s*(.+?)(\s{3,}|Lote|$)/i); if (m) r.produtoTxt = limpa(m[1]); }
+  const A = linhasFicha(p1), B = linhasFicha(p2), lista = B.length ? B.map(x => ({...x})) : [];
+  A.forEach(a => { const b = lista.find(b => Math.abs(b.y - a.y) < 0.01);
+    if (!b){ if (a.mat) lista.push({...a}); return; }
+    if (a.qtd != null){ b.qtd = a.qtd; b.lido = a.lido; }
+    if (!b.mat) b.mat = a.mat; if (!b.fab || (a.fab && a.fab.length > b.fab.length && pareceTexto(a.fab))) b.fab = b.fab || a.fab; });
+  lista.sort((a,b) => a.y - b.y);
+  for (let k = lista.length-1; k > 0; k--){   // mesma linha lida duas vezes
+    const x = lista[k-1], y = lista[k];
+    const igual = y.y - x.y < 0.025 && (simil(x.mat, y.mat) > 0.8 || (x.qtd != null && x.qtd === y.qtd));
+    if (!igual) continue;
+    const bom = (x.mat.length >= y.mat.length) ? x : y, out = bom === x ? y : x;
+    if (bom.qtd == null) { bom.qtd = out.qtd; bom.lido = out.lido; } if (!bom.fab) bom.fab = out.fab;
+    lista.splice(lista.indexOf(out), 1);
+  }
+  r.itens = lista.filter(x => x.mat && (x.qtd != null || x.mat.replace(/[^A-Za-zÀ-ú]/g,'').length >= 8)).map(x => ({material:x.mat, fabricante:x.fab, qtd:x.qtd ?? 0, lido:x.lido}));
+  return r;
+}
+
+/* ---------- tela: ler a ficha de produção por foto ---------- */
+let FICHA = null;
+function modalFicha(){
+  FICHA = {lendo:false, itens:null, produtoId:'', foto:null, erro:''};
+  renderFicha();
+}
+function renderFicha(){
+  const sc = [$('#modal')?.scrollTop||0, $('#modal .modal-b')?.scrollTop||0];
+  const F = FICHA, mps = Object.values(S.materias).sort((a,b) => a.nome.localeCompare(b.nome));
+  const tot = (F.itens||[]).reduce((s,it) => s + (+it.qtd||0), 0);
+  openModal(`
+    <div class="modal-h"><div><div class="eyebrow">Cadastros · fórmula por foto</div><h2>Ler a ficha de produção</h2></div><button class="btn ghost" data-act="close" aria-label="Fechar">✕</button></div>
+    <div class="modal-b">
+      ${!F.itens ? `
+        <div class="note small">Fotografe a “Planilha diária de produção” de um produto, de frente, com boa luz e a folha inteira na foto. O sistema lê o produto, as matérias-primas, os fabricantes e as quantidades. Você confere tudo antes de salvar.</div>
+        <div class="actions">
+          <label class="btn pri" style="cursor:pointer">Tirar foto<input type="file" id="fichaCam" accept="image/*" capture="environment" hidden></label>
+          <label class="btn" style="cursor:pointer">Escolher imagem<input type="file" id="fichaArq" accept="image/*" hidden></label>
+        </div>
+        ${F.lendo ? `<div class="note" id="fichaProg">Lendo a foto… isso leva de 10 a 40 segundos.</div>` : ''}
+        ${F.erro ? `<div class="err">${esc(F.erro)}</div>` : ''}` : `
+      <div class="ficha-g">
+        <div class="grid" style="gap:12px;min-width:0">
+          <div class="actions" style="align-items:flex-end">
+            <label class="f" style="flex:1;min-width:220px">Produto<select id="fpProd"><option value="">Selecione…</option>${produtos().map(p => `<option value="${p.id}" ${p.id===F.produtoId?'selected':''}>${esc(p.codigo)} · ${esc(p.nome)}</option>`).join('')}</select></label>
+            ${F.produtoTxt ? `<span class="small muted">Lido na foto: “${esc(F.produtoTxt)}”</span>` : ''}
+          </div>
+          <div class="note small" id="fichaTot">${fichaTotHtml(tot)}</div>
+      <div class="tbl-wrap"><table id="fichaTab"><thead><tr><th>Matéria-prima lida</th><th>Ligar ao cadastro</th><th>Fornecedor</th><th class="r">kg p/ 500 kg</th><th></th></tr></thead><tbody>
+        ${F.itens.map((it,k) => `<tr data-k="${k}">
+          <td><input class="fi-nome" value="${esc(it.material)}" title="${esc(it.material)}" style="width:100%;min-width:250px"><div class="small muted">lido: ${esc(it.lido||'—')}</div></td>
+          <td><select class="fi-mp" style="max-width:230px"><option value="__nova" ${!it.mpId?'selected':''}>+ Nova matéria-prima</option>${mps.map(m => `<option value="${m.id}" ${m.id===it.mpId?'selected':''}>${esc(m.nome)}</option>`).join('')}</select></td>
+          <td><input class="fi-forn" value="${esc(it.fabricante)}" style="width:100%;min-width:150px" ${it.mpId?'disabled':''}></td>
+          <td class="r"><input class="fi-qtd mono" type="number" step="any" min="0" value="${it.qtd}" style="width:100px"></td>
+          <td><button class="btn sm ghost" data-act="fichaRm" data-k="${k}" aria-label="Remover linha">✕</button></td></tr>
+          ${!it.mpId ? `<tr data-nova="${k}"><td colspan="5" style="background:var(--surface-2)"><div class="actions small" style="gap:14px">
+            <b>Nova:</b>
+            <label>Prazo de entrega <input class="fi-prazo" type="number" min="1" value="${it.prazo??7}" style="width:64px"> dias</label>
+            <label>Segurança <input class="fi-seg" type="number" min="0" value="${it.seg??7}" style="width:64px"> dias</label>
+            <label>Comprar para <input class="fi-cob" type="number" min="1" value="${it.cob??90}" style="width:64px"> dias</label>
+            <label>Múltiplo <input class="fi-mult" type="number" min="0" step="any" value="${it.mult||''}" placeholder="ex.: 25" style="width:80px"></label>
+            <label>Lote/validade <select class="fi-lote"><option value="1" ${it.lote!==false?'selected':''}>Controla</option><option value="0" ${it.lote===false?'selected':''}>Não</option></select></label>
+          </div></td></tr>` : ''}`).join('')}
+      </tbody></table></div>
+      <div class="actions"><button class="btn sm" data-act="fichaAdd">+ Linha</button><button class="btn sm ghost" data-act="fichaNova">Ler outra foto</button></div>
+        </div>
+        ${F.foto ? `<div class="ficha-foto"><div class="small muted">Foto (toque para ampliar)</div><img src="${F.foto}" alt="Foto da ficha" data-act="fichaZoom"></div>` : ''}
+      </div>
+      <div class="err" id="fichaErr"></div>`}
+    </div>
+    <div class="modal-f"><button class="btn" data-act="close">Cancelar</button>${F.itens ? `<button class="btn pri" data-act="fichaSalvar">Salvar fórmula</button>` : ''}</div>`, F.itens ? 'wide xwide' : '');
+  if ($('#modal')) { $('#modal').scrollTop = sc[0]; const mb = $('#modal .modal-b'); if (mb) mb.scrollTop = sc[1]; }
+  ['fichaCam','fichaArq'].forEach(id => $('#'+id)?.addEventListener('change', e => e.target.files[0] && lerFicha(e.target.files[0])));
+  $('#fichaTab')?.addEventListener('change', e => { if (e.target.matches('.fi-mp')){ fichaColher(); const k = +e.target.closest('tr').dataset.k; FICHA.itens[k].mpId = e.target.value==='__nova' ? '' : e.target.value; renderFicha(); } });
+  $('#fichaTab')?.addEventListener('input', e => { if (e.target.matches('.fi-qtd')){ fichaColher(); const t = FICHA.itens.reduce((s,it)=>s+(+it.qtd||0),0); const q = $('#fichaTot'); if (q) q.innerHTML = fichaTotHtml(t); } });
+}
+function fichaTotHtml(t){ return `${FICHA.itens.length} linhas lidas · total <b class="mono">${nf(t)} kg</b> ${Math.abs(t-CAPACIDADE) <= 5 ? '<b style="color:var(--accent)">· perto de 500 kg</b> (confira se nenhuma linha pequena ficou de fora)' : `<b style="color:var(--crit)">· a fórmula deveria somar perto de ${CAPACIDADE} kg: compare com a foto e corrija ou inclua as linhas que faltaram</b>`}<br>Itens marcados “Nova matéria-prima” serão cadastrados com os dados de estoque da linha de baixo (já preenchidos, pode mudar).`; }
+function fichaColher(){
+  if (!FICHA?.itens) return;
+  FICHA.produtoId = $('#fpProd')?.value ?? FICHA.produtoId;
+  $$('#fichaTab tr[data-k]').forEach(tr => { const it = FICHA.itens[+tr.dataset.k];
+    it.material = $('.fi-nome',tr).value; it.fabricante = $('.fi-forn',tr).value; it.qtd = +$('.fi-qtd',tr).value || 0; });
+  $$('#fichaTab tr[data-nova]').forEach(tr => { const it = FICHA.itens[+tr.dataset.nova];
+    it.prazo = +$('.fi-prazo',tr).value||7; it.seg = +$('.fi-seg',tr).value||0; it.cob = +$('.fi-cob',tr).value||90; it.mult = +$('.fi-mult',tr).value||0; it.lote = $('.fi-lote',tr).value==='1'; });
+}
+async function lerFicha(file){
+  FICHA.lendo = true; FICHA.erro = ''; renderFicha();
+  try {
+    FICHA.foto = URL.createObjectURL(file);
+    const linhas = await lerFoto(file, 'formula', (st, p) => { const el = $('#fichaProg'); if (el) el.textContent = `Lendo a foto… ${Math.round(p*100)}%`; });
+    const r = parseFicha(linhas);
+    if (!r.itens.length) throw new Error('Não encontrei linhas com quantidade na foto. Tente outra foto, mais de frente e com mais luz.');
+    FICHA.produtoTxt = r.produtoTxt; FICHA.produtoId = (r.produtoTxt && melhorProduto(r.produtoTxt)?.id) || FICHA.produtoId || '';
+    FICHA.itens = r.itens.map(it => ({...it, mpId: melhorMP(it.material)?.id || ''}));
+  } catch(e){ FICHA.erro = /Falha ao carregar|Failed|NetworkError|importScripts/i.test(e.message) ? 'Não consegui carregar o leitor de fotos. No sistema publicado (github.io) ele carrega pela internet; se estiver lá, verifique a conexão. Nesta demonstração dentro do Claude o carregamento pode ser bloqueado.' : e.message; }
+  FICHA.lendo = false; renderFicha();
+}
+async function salvarFicha(el){
+  fichaColher(); const F = FICHA, err = $('#fichaErr');
+  if (!F.produtoId) return err.textContent = 'Escolha o produto.';
+  const itens = F.itens.filter(it => (it.mpId || it.material.trim()) && it.qtd > 0);
+  if (!itens.length) return err.textContent = 'Nenhuma linha com matéria-prima e quantidade.';
+  const sem = itens.find(it => !it.mpId && !it.material.trim()); if (sem) return err.textContent = 'Há uma linha nova sem nome.';
+  const prod = S.produtos[F.produtoId];
+  if (prod.formula?.length && !el.dataset.ok){ el.dataset.ok = '1'; el.textContent = `Confirmar: substituir a fórmula atual (${prod.formula.length} itens)`; return; }
+  const lista = [], formula = [], criadas = {};
+  for (const it of itens){
+    let id = it.mpId;
+    if (!id){ const chave = normNome(it.material);
+      id = criadas[chave] || (Object.values(S.materias).find(m => normNome(m.nome) === chave)?.id);
+      if (!id){ id = uid(); criadas[chave] = id;
+        lista.push(['materias', {id, nome:it.material.trim(), unidade:'kg', controlaLote: it.lote !== false, fornecedor:it.fabricante.trim(), prazoEntrega:it.prazo||7, diasSeguranca:it.seg??7, diasCobertura:it.cob||90, multiploCompra:it.mult||0, estoqueMinimo:0, exemplo:false}]); } }
+    const ex = formula.find(f => f.mpId === id); if (ex) ex.kgPor500 += it.qtd; else formula.push({mpId:id, kgPor500:it.qtd});
+  }
+  const extras = (prod.formula||[]).filter(f => S.materias[f.mpId]?.unidade === 'un'); // embalagens ficam
+  lista.push(['produtos', {...clone(prod), formula: formula.concat(extras.filter(e => !formula.some(f => f.mpId===e.mpId)))}]);
+  await Store.putMany(lista);
+  closeModal(); toast(`Fórmula de ${curto(prod.nome)} salva${Object.keys(criadas).length ? ` · ${Object.keys(criadas).length} matéria(s)-prima(s) cadastrada(s)` : ''}`);
+}
+
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const br2iso = s => { const m = String(s).match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const numBR = s => +String(s).replace(/\./g,'').replace(',','.');
 const normNome = s => String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/-?\s*1\s?KG\b/g,'').replace(/[^A-Z0-9]/g,'');
-function parsePedido(lines){
+function parsePedido(lines, foto){
   const T = lines.join('\n'), r = {numero:'', emissao:'', vendedor:'', cliente:'', cidade:'', uf:'', obs:'', itens:[], avisos:[]};
   let m = T.match(/N[úu]mero:?[^\n]*\n[^\S\n]*(\d{6,})[^\S\n]+(\d{2}\/\d{2}\/\d{4})/i);
   if (m){ r.numero = m[1]; r.emissao = br2iso(m[2]); }
   if (!r.numero){ m = T.match(/N[úu]mero:?[^\S\n]*(\d{6,})/i); if (m) r.numero = m[1]; }
+  if (!r.numero){ m = T.match(/\b100\d{5}\b/); if (m) r.numero = m[0]; }
+  if (!r.numero){ const cont = {}; (T.match(/\b\d{7,9}\b/g)||[]).forEach(n => cont[n] = (cont[n]||0) + 1); const best = Object.entries(cont).sort((a,b) => b[1]-a[1])[0]; if (best && best[1] > 1) r.numero = best[0]; }
   if (!r.emissao){ m = T.match(/Emi(?:tido em|ss[ãa]o):?\s*(\d{2}\/\d{2}\/\d{4})/i); if (m) r.emissao = br2iso(m[1]); }
+  if (!r.emissao){ m = T.match(/\b(\d{2}\/\d{2}\/20\d{2})\b/); if (m) r.emissao = br2iso(m[1]); }
   m = T.match(/Vendedor:?[^\S\n]*([^\n]+)/i); if (m) r.vendedor = m[1].split(/\s{2,}/)[0].trim();
-  m = T.match(/Cliente:?[^\S\n]*([^\n]+)/i); if (m) r.cliente = m[1].split(/\s{2,}/)[0].replace(/\s+\d{9,}.*$/,'').trim();
-  m = T.match(/Cep:?[^\S\n]*[\d.\-]{8,10}[^\S\n]+([^\n]+)/i); if (m) r.cidade = m[1].split(/\s{2,}|Cel:|Fone:|Contato:/i)[0].trim();
+  const limpa = t => t.replace(/[\s—–\-|_.,;:'"]+$/,'').replace(/^[\s—–\-|_.,;:'"]+/,'').trim();
+  m = T.match(/Cliente:?[^\S\n]*([^\n]+)/i); if (m) r.cliente = limpa(m[1].split(/\s{2,}/)[0].replace(/\s+\d{9,}.*$/,''));
+  m = T.match(/Cep:?[^\S\n]*[\d.\-]{8,10}[^\S\n]+([^\n]+)/i);
+  if (m){ r.cidade = limpa(m[1].split(/\s{2,}|\s*\|\s*|Cel:|Fone:|Contato:/i)[0]).replace(/[^A-Za-zÀ-ÿ' ]+$/,'').replace(/\s+[A-Za-z]{2}$/,'').trim();
+    const u = [...m[1].matchAll(/(?:^|[\s|])([A-Za-z]{2})(?=[\s|]|$)/g)].map(x => x[1].toUpperCase()).filter(x => UFS.includes(x)); if (u.length) r.ufCep = u[u.length-1]; }
   const iC = T.search(/Cliente:/i), iD = T.search(/Descri[çc][ãa]o/i);
   const bloco = iC>=0 ? T.slice(iC, iD>iC ? iD : undefined) : '';
   const ufs = [...bloco.matchAll(/(?:^|\s)([A-Z]{2})(?=\s|$)/gm)].map(x => x[1]).filter(u => UFS.includes(u));
   if (ufs.length) r.uf = ufs[ufs.length-1];
-  m = T.match(/OBS:?[^\S\n]*([^\n]*)/i); if (m) r.obs = m[1].trim();
+  if (r.ufCep){ r.uf = r.ufCep; } delete r.ufCep;
+  m = T.match(/OBS:?[^\S\n]*([^\n]*)/i); if (m) r.obs = limpa(m[1]);
+  if (foto){ r.cliente = r.cliente.split(/\s+(?=\S*[\dºª|—])/)[0].trim(); itensPorNome(lines, r); return finalizaParse(r); }
   for (const ln of lines){
-    const x = ln.match(/^\s*(\d{1,4})\s+(\d{1,6})\s+(.+?)\s+(KG|UN|CX|PC|SC|LT|L)\s+([\d.]+(?:,\d+)?)(?=\s|$)/i);
+    const x = ln.replace(/[|\[\]{}]/g,' ').match(/^\W*(\d{1,4})\s+(\d{1,6})\s+(.+?)[\s.,\/]+(KG|UN|CX|PC|SC|LT|L)\s+([\d.]+(?:,\d+)?)(?=\s|$)/i);
     if (!x) continue;
     const cod = x[2], desc = x[3].trim(), qtd = numBR(x[5]);
     let p = prodPorCodigo(cod);
-    const pn = Object.values(S.produtos).find(pp => normNome(pp.nome) === normNome(desc));
-    if (p && pn && p.id !== pn.id) r.avisos.push(`Código ${cod} no PDF é "${desc}", mas no cadastro o código ${cod} é "${p.nome}". Confira o código interno em Cadastros.`);
-    if (!p && pn){ p = pn; r.avisos.push(`"${desc}" veio com o código ${cod}, que não está no cadastro. Associei pelo nome.`); }
+    const pn = Object.values(S.produtos).find(pp => normNome(pp.nome) === normNome(desc)) || (!p ? melhorProduto(desc) : null);
+    if (pn && String(pn.codigo) !== String(cod)){
+      r.fixes ||= []; r.fixes.push({produtoId:pn.id, codigo:cod, outroId: p && p.id !== pn.id ? p.id : ''});
+      r.avisos.push(p && p.id !== pn.id ? `O pedido usa o código ${cod} para "${desc}", mas no cadastro o código ${cod} é de "${p.nome}". Associei pelo nome.`
+                                        : `"${desc}" veio com o código ${cod}; no cadastro o código é ${pn.codigo || '(vazio)'}. Associei pelo nome.`);
+      p = pn;
+    }
     if (!p) r.avisos.push(`Produto não encontrado no cadastro: código ${cod}, "${desc}".`);
     if (x[4].toUpperCase()!=='KG') r.avisos.push(`"${desc}" veio na unidade ${x[4]}. Confira a quantidade em kg.`);
     r.itens.push({codigo:cod, descricao:desc, qtd, produtoId: p?.id || ''});
   }
+  return finalizaParse(r);
+}
+function finalizaParse(r){
   if (!r.numero) r.avisos.unshift('Não encontrei o número do pedido.');
   if (!r.cliente) r.avisos.push('Não encontrei o cliente.');
   if (!r.itens.length) r.avisos.push('Não encontrei itens no pedido.');
   return r;
 }
+/* Na foto, a coluna de código costuma sair ilegível: o produto é achado pelo nome na linha e a quantidade logo depois de KG */
+const normOCR = s => normNome(String(s).toUpperCase().replace(/1\s?K[G6C]G?/g,'1KG'));
+function itensPorNome(lines, r){
+  const prods = Object.values(S.produtos).map(p => ({p, n: normNome(p.nome)})).filter(x => x.n.length >= 4).sort((a,b) => b.n.length - a.n.length);
+  let ini = lines.findIndex(l => /Qtde|Descri/i.test(l)); if (ini < 0) ini = 0;
+  let fim = lines.findIndex((l,k) => k > ini && /Frete|Total dos Produtos|Transportadora/i.test(l)); if (fim < 0) fim = lines.length;
+  const nomes = [], qtds = [];
+  for (const ln of lines.slice(ini, fim)){
+    const L = normOCR(ln), hit = prods.find(x => L.includes(x.n));
+    if (hit) nomes.push(hit.p);
+    const qm = ln.match(/(\d[\d.]*(?:,\d+)?)\s*[—–-]?\s*R\s?\$/);   // a quantidade vem logo antes do primeiro R$ (valor unitário)
+    if (qm) qtds.push(numBR(qm[1]));
+  }
+  nomes.forEach((p, k) => r.itens.push({codigo:p.codigo, descricao:p.nome, qtd: qtds[k] > 0 ? qtds[k] : 0, produtoId:p.id}));
+  if (r.itens.length) r.avisos.push('Na foto, o produto foi reconhecido pelo nome. Confira cada item e quantidade.');
+  if (nomes.length && nomes.length !== qtds.length) r.avisos.push('Não consegui casar todas as quantidades com os produtos: confira as quantidades.');
+}
 function statusImp(r){
-  if (r.lendo) return ['Lendo…',''];
+  if (r.lendo) return [r.progresso != null ? `Lendo a foto… ${Math.round(r.progresso*100)}%` : 'Lendo…',''];
   if (r.erro) return ['Não foi possível ler','crit'];
   if (r.lancado) return ['Lançado','ok'];
   if (r.numero && S.pedidos[r.numero]) return ['Já lançado antes',''];
-  if (r.avisos.length || r.itens.some(i => !i.produtoId)) return ['Conferir','warn'];
+  if (r.foto || r.avisos.length || r.itens.some(i => !i.produtoId)) return ['Conferir','warn'];
   return ['Pronto para lançar','info'];
 }
 function modalImportar(manter){
@@ -1331,39 +1613,47 @@ function modalImportar(manter){
   const imp = window._imp;
   const prontos = imp.filter(r => statusImp(r)[0]==='Pronto para lançar');
   openModal(`
-    <div class="modal-h"><div><div class="eyebrow">Pedidos</div><h2>Importar PDF do pedido de venda</h2></div><button class="btn ghost" data-act="close" aria-label="Fechar">✕</button></div>
+    <div class="modal-h"><div><div class="eyebrow">Pedidos</div><h2>Importar pedido de venda (PDF ou foto)</h2></div><button class="btn ghost" data-act="close" aria-label="Fechar">✕</button></div>
     <div class="modal-b">
-      <label class="drop" id="impDrop"><input type="file" id="impFile" accept="application/pdf,.pdf" multiple hidden>
-        <b>Arraste os PDFs aqui ou clique para escolher</b><span class="small">Pode enviar vários de uma vez. O sistema lê nº, emissão, vendedor, cliente, cidade, itens e OBS, e você confere antes de lançar.</span></label>
+      <label class="drop" id="impDrop"><input type="file" id="impFile" accept="application/pdf,.pdf,image/*" multiple hidden>
+        <b>Arraste aqui o PDF ou a foto do pedido, ou clique para escolher</b><span class="small">Pode enviar vários de uma vez. O sistema lê nº, emissão, vendedor, cliente, cidade, itens e OBS, e você confere antes de lançar.</span></label>
+      <div class="actions" style="justify-content:space-between">
+        <label class="btn" for="impCam">Tirar foto do pedido<input type="file" id="impCam" accept="image/*" capture="environment" hidden></label>
+        <span class="small muted" style="flex:1;min-width:220px">Para a foto: folha inteira e reta, sem sombra e com boa luz. A leitura por foto é menos precisa que a do PDF, por isso sempre pede conferência.</span>
+      </div>
       ${imp.map((r,k) => { const [st,cl] = statusImp(r); return `<div class="imp ${cl==='crit'?'bad':cl==='info'||cl==='ok'?'ok':''}">
         <div class="actions" style="justify-content:space-between"><div><span class="small muted">${esc(r.arquivo)}</span><div><b class="mono">${esc(r.numero||'sem número')}</b> ${r.cliente?'· '+esc(r.cliente):''} <span class="small muted">${esc(r.cidade||'')}${r.uf?'/'+esc(r.uf):''}${r.emissao?' · emitido '+fd(r.emissao):''}${r.vendedor?' · '+esc(r.vendedor):''}</span></div></div><span class="pill ${cl}">${st}</span></div>
         ${r.erro ? `<div class="err">${esc(r.erro)}</div>` : r.lendo ? '' : `
         <div class="small">${r.itens.map(i => `<span class="mono muted">${esc(i.codigo)}</span> ${esc(i.produtoId ? prodNome(i.produtoId) : i.descricao)} <b class="mono">${nf(i.qtd)} kg</b>${i.produtoId?'':' <span class="pill crit">sem cadastro</span>'}`).join(' &nbsp;·&nbsp; ')}</div>
         ${r.obs?`<div class="small"><b>OBS:</b> ${esc(r.obs)}</div>`:''}
         ${r.avisos.length?`<div class="note warn small">${r.avisos.map(esc).join('<br>')}</div>`:''}
+        ${(r.fixes||[]).filter(f => !f.feito).length && canEdit() ? `<div class="actions">${r.fixes.map((f,j) => f.feito ? '' : `<button class="btn sm" data-act="fixCod" data-k="${k}" data-j="${j}">Atualizar código de ${esc(curto(prodNome(f.produtoId)))} para ${esc(f.codigo)}${f.outroId ? ` (o ${esc(curto(prodNome(f.outroId)))} fica com ${esc(S.produtos[f.produtoId]?.codigo||'')})` : ''}</button>`).join('')}</div>` : ''}
         ${!r.lancado && !(r.numero && S.pedidos[r.numero]) ? `<div class="actions"><button class="btn sm" data-act="revisarImp" data-k="${k}">Conferir e editar</button>${st==='Pronto para lançar'?`<button class="btn sm pri" data-act="lancarImp" data-k="${k}">Lançar</button>`:''}</div>` : ''}`}
-        ${r.linhas?.length ? `<details><summary class="small muted" style="cursor:pointer">Ver o texto lido do PDF</summary><pre class="raw">${esc(r.linhas.join('\n'))}</pre></details>` : ''}
+        ${r.linhas?.length ? `<details><summary class="small muted" style="cursor:pointer">Ver o texto lido ${r.foto?"da foto":"do PDF"}</summary><pre class="raw">${esc(r.linhas.join('\n'))}</pre></details>` : ''}
       </div>`; }).join('')}
     </div>
     <div class="modal-f"><button class="btn" data-act="close">Fechar</button>${prontos.length>1?`<button class="btn pri" data-act="lancarTodosImp">Lançar os ${prontos.length} prontos</button>`:''}</div>`, 'wide');
   const drop = $('#impDrop');
   $('#impFile').addEventListener('change', e => processarPdfs(e.target.files));
+  $('#impCam').addEventListener('change', e => processarPdfs(e.target.files));
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); processarPdfs(e.dataTransfer.files); });
 }
 async function processarPdfs(files){
-  const novos = [...files].filter(f => /\.pdf$/i.test(f.name) || f.type==='application/pdf');
-  if (!novos.length) return toast('Escolha arquivos em PDF.');
-  const regs = novos.map(f => ({arquivo:f.name, lendo:true, itens:[], avisos:[]}));
+  const novos = [...files].filter(f => /\.pdf$/i.test(f.name) || f.type==='application/pdf' || ehImagem(f));
+  if (!novos.length) return toast('Escolha um PDF ou uma foto (JPG ou PNG).');
+  const regs = novos.map(f => ({arquivo:f.name || 'foto.jpg', lendo:true, foto:ehImagem(f), itens:[], avisos:[]}));
   window._imp.push(...regs); modalImportar(true);
   for (let i=0; i<novos.length; i++){
     const r = regs[i];
     try {
-      const linhas = await textoPdf(novos[i]);
-      if (!linhas.join('').trim()) { Object.assign(r, {lendo:false, erro:'Este PDF não tem texto (parece uma folha escaneada ou foto). Gere o PDF direto do sistema de vendas, imprimindo em "Microsoft Print to PDF".'}); }
-      else Object.assign(r, parsePedido(linhas), {lendo:false, linhas});
-    } catch(e){ Object.assign(r, {lendo:false, erro: /Falha ao carregar/.test(e.message) ? 'Não consegui carregar o leitor de PDF. Verifique a conexão com a internet.' : 'Não foi possível ler este arquivo: '+e.message}); }
+      let ult = 0;
+      const linhas = r.foto ? await textoFoto(novos[i], pr => { r.progresso = pr; if (Date.now()-ult > 700 && $('#impDrop')){ ult = Date.now(); modalImportar(true); } }) : await textoPdf(novos[i]);
+      if (!linhas.join('').trim()) { Object.assign(r, {lendo:false, erro: r.foto ? 'Não consegui ler texto nesta foto. Tire outra com a folha inteira, reta e bem iluminada.' : 'Este PDF não tem texto (parece uma folha escaneada). Tire uma foto do pedido ou gere o PDF pelo sistema de vendas em "Microsoft Print to PDF".'}); }
+      else { Object.assign(r, parsePedido(linhas, r.foto), {lendo:false, linhas}); if (r.foto) r.avisos.unshift('Lido por foto: confira número, cliente e quantidades antes de lançar.'); }
+    } catch(e){
+      Object.assign(r, {lendo:false, erro: r.foto && /Falha ao carregar|Failed|NetworkError|importScripts/i.test(e.message) ? 'Não consegui carregar o leitor de fotos. No sistema publicado (github.io) ele carrega pela internet; se estiver lá, verifique a conexão. Nesta demonstração dentro do Claude o carregamento pode ser bloqueado.' : /Falha ao carregar/.test(e.message) ? `Não consegui carregar o leitor de PDF. Verifique a conexão com a internet.` : 'Não foi possível ler este arquivo: '+e.message}); }
     if ($('#impDrop')) modalImportar(true);
   }
 }
@@ -1374,6 +1664,17 @@ function pedidoDeImp(r){
 async function lancarImp(k){
   const r = window._imp[k]; if (statusImp(r)[0]!=='Pronto para lançar') return;
   await Store.put('pedidos', pedidoDeImp(r)); r.lancado = true; modalImportar(true); toast(`Pedido ${r.numero} lançado`);
+}
+
+async function fixCodigo(k, j){
+  const r = window._imp[k], f = r.fixes[j], p = S.produtos[f.produtoId]; if (!p) return;
+  const lista = [['produtos', {...clone(p), codigo:f.codigo, codigoConfirmado:true}]];
+  const outro = f.outroId && S.produtos[f.outroId];
+  if (outro) lista.push(['produtos', {...clone(outro), codigo:p.codigo, codigoConfirmado:false}]);
+  await Store.putMany(lista); f.feito = true;
+  r.avisos = r.avisos.filter(t => !t.includes(`código ${f.codigo}`));
+  r.itens.forEach(i => { if (i.produtoId === p.id) i.codigo = f.codigo; });
+  modalImportar(true); toast(`Código de ${curto(p.nome)} atualizado para ${f.codigo}`);
 }
 
 /* ---------- COMPRAS ---------- */
@@ -1610,7 +1911,7 @@ function vInicio(){
   return `
   <div class="page-head"><div><div class="eyebrow">${new Date().toLocaleDateString('pt-BR',{weekday:'long', day:'numeric', month:'long'})}</div><h1>${hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite'}! O que você precisa fazer?</h1></div></div>
   <div class="tiles">
-    ${tile('importar','pedidos','Chegou pedido','Enviar o PDF do pedido')}
+    ${tile('importar','pedidos','Chegou pedido','Enviar o PDF ou a foto')}
     ${tile('#planejamento','planejamento','Planejar produção', pedEsp ? `${pedEsp} pedido(s) esperando` : 'Tudo planejado', pedEsp ? 'warn' : '')}
     ${tile('entradaMP','chegou','Chegou material', chegando.length ? `${chegando.length} compra(s) a caminho` : 'Registrar a entrada')}
     ${tile('solicitarVarios','compras','Pedir compra', comprar ? `${comprar} item(ns) acabando` : 'Estoque em dia', comprar ? 'alert' : '')}
@@ -1783,6 +2084,89 @@ function vAnalise(){
   </div>`;
 }
 
+/* ---------- TREINAMENTO GUIADO (modo demonstração) ---------- */
+const q1 = sel => [...document.querySelectorAll(sel)].find(e => e.offsetParent !== null || e.getClientRects().length);
+const tGo = (perfil, view) => { closeModal(); PERFIL = perfil; VIEW = view; try { history.replaceState(null,'','#'+view); } catch(_){} render(); };
+const tHoje = () => { const h = hoje(); if (!ativas().some(b => b.data===h && b.status!=='produzida')) { ativas().filter(b => b.status!=='produzida').slice(0,2).forEach(b => b.data = h); saveLocal(); } };
+const tSC = () => { if (!comprasL().some(c => c.status==='solicitada')) { const m = Object.values(S.materias)[0]; const c = {id:'tour'+uid(), numero:(S.config.proximaSC||1), mpId:m.id, qtd:500, precisaAte:addDias(hoje(),5), urgente:true, obs:'Exemplo do treinamento', status:'solicitada', solicitadoEm:new Date(Date.now()-26*3600000).toISOString(), solicitadoPor:'Produção', saldoNoPedido:40, duraDias:2, qtdRecebida:0, lembretes:0, historico:[{em:agora(), por:'Produção', txt:'Solicitada: 500 kg (urgente)'}]}; S.compras[c.id] = c; S.config.proximaSC = c.numero+1; saveLocal(); } };
+const tPre = () => ({numero:'10013790', emissao:hoje(), vendedor:'BEATRIZ', cliente:'HARAS TESTE', cidade:'Pato Branco', uf:'PR', obs:'', dataPrevista:'', arquivo:'pedido-10013790.pdf',
+  itens:[{produtoId:'p5', qtd:1200},{produtoId:'', qtd:30}], avisos:['Produto não encontrado no cadastro: código 15, "PRODUTO NOVO - 1KG".']});
+const TOUR = {
+ producao:{nome:'Produção', steps:[
+  {t:'Tela Início', d:'Tudo começa aqui. Cada botão é uma tarefa do dia e mostra se há algo pendente: amarelo são pedidos esperando, vermelho é matéria-prima acabando.', go:()=>tGo('producao','inicio'), sel:'.tiles'},
+  {t:'Chegou pedido', d:'Clique em “Chegou pedido” e arraste o PDF do pedido para a área tracejada. Pode mandar vários de uma vez. Se aparecer “Pronto para lançar”, clique em Lançar.', go:()=>{ tGo('producao','inicio'); modalImportar(false); }, sel:'#impDrop'},
+  {t:'Conferir o pedido', d:'Quando o PDF traz um produto sem cadastro, o pedido vem marcado como “Conferir”. O aviso amarelo diz o que falta: escolha o produto e clique em Salvar pedido.', go:()=>{ tGo('producao','pedidos'); modalPedidoForm(null, tPre()); }, sel:'#fPed'},
+  {t:'Planejar produção', d:'Os pedidos aparecem somados por produto. Cada cartão diz quanto falta, quanto há em estoque e se está coberto.', go:()=>tGo('producao','planejamento'), sel:'.prod-card'},
+  {t:'Atender do estoque', d:'Se já existe sobra em estoque, clique em Atender e use o lote mais antigo, que aparece primeiro. Não precisa bater de novo.', go:()=>tGo('producao','planejamento'), sel:'.prod-card [data-act="atender"]'},
+  {t:'Montar a batida', d:'Em “Nova batida”, escolha a data e a quantidade (até 500 kg). Os pedidos já vêm marcados. Confira a conta da sobra e a matéria-prima necessária, e clique em Programar batida.', go:()=>{ tGo('producao','planejamento'); modalNovaBatida('p3'); }, sel:'#modal'},
+  {t:'Calendário', d:'Cada cartão é uma batida: azul planejada, amarelo com lote, verde produzida. Arraste um cartão azul para mudar o dia.', go:()=>tGo('producao','calendario'), sel:'.cal'},
+  {t:'Gerar o lote', d:'No dia da produção, em Início → Produção de hoje, clique em Gerar lote e confirme. Anote o número que aparece. Depois de gerado ele não muda mais.', go:()=>{ tHoje(); tGo('producao','inicio'); }, sel:'.jobs'},
+  {t:'Terminei a produção', d:'Quando a batida terminar, clique em “Terminei a produção”, confira os kg que saíram e confirme. A matéria-prima sai do estoque sozinha.', go:()=>{ tHoje(); tGo('producao','inicio'); const b = ativas().find(b => b.status==='liberada') || ativas().find(b => b.status==='planejada'); if (b && b.lote) modalTerminei(b.id); }, sel:'#modal, .jobs'},
+  {t:'Expedir e avisar o comercial', d:'Em Pedidos → Prontos p/ expedir, abra o pedido. “Copiar texto” leva lote e data para o comercial. Quando sair, clique em Marcar como expedido.', go:()=>{ tGo('producao','pedidos'); const p = Object.values(S.pedidos).find(p => statusPedido(p)==='pronto'); if (p) modalPedido(p.id); }, sel:'#modal .modal-f, #modal'},
+  {t:'Estoque e alerta de compra', d:'“Comprar já” em vermelho: acaba antes de a compra chegar. “Repor” em amarelo: passou do mínimo. A quantidade sugerida já desconta o que está em compra.', go:()=>tGo('producao','estoque'), sel:'main .panel table'},
+  {t:'Pedir compra ao diretor', d:'Clique em Solicitar, confira a quantidade, a data e a prioridade, e clique em Enviar ao diretor. A resposta aparece em Compras.', go:()=>{ tGo('producao','estoque'); const m = Object.values(S.materias).find(m => situacaoMP(m).sug>0) || Object.values(S.materias)[0]; modalSolicitar(m.id); }, sel:'#modal'},
+  {t:'Chegou material', d:'Em Início → Chegou material, informe a quantidade, a nota, o lote e a validade. Ligue à solicitação de compra para fechá-la.', go:()=>{ tGo('producao','inicio'); const c = comprasL().find(c => c.status==='comprada'); modalEntrada(c ? c.mpId : '', c ? c.id : undefined); }, sel:'#modal'},
+  {t:'Contar o estoque', d:'Em Início → Contar estoque, informe o que foi contado e o motivo. O sistema mostra a diferença e registra o ajuste no extrato.', go:()=>{ tGo('producao','inicio'); modalAjusteMP(''); }, sel:'#modal'},
+  {t:'Cadastros', d:'Em Mais opções → Cadastros ficam produtos, fórmulas, matérias-primas e configurações. Usados na implantação e quando entra algo novo.', go:()=>{ tGo('producao','cadastros'); CAD_TAB='materias'; render(); }, sel:'main .panel'}
+ ]},
+ adm:{nome:'Administrativo', steps:[
+  {t:'Sua tela: Pedidos', d:'Você vê Pedidos e Calendário. Aqui ficam todos os pedidos, separados nas abas Em aberto, Prontos e Expedidos.', go:()=>tGo('adm','pedidos'), sel:'main .panel'},
+  {t:'Importar o PDF', d:'Imprima o pedido no sistema de vendas em “Microsoft Print to PDF”, clique em Importar PDF e arraste o arquivo aqui.', go:()=>{ tGo('adm','pedidos'); modalImportar(false); }, sel:'#impDrop'},
+  {t:'Conferir ou lançar à mão', d:'Se aparecer “Conferir”, corrija o que o aviso amarelo indica e salve. Sem PDF, use “Lançar manualmente” e preencha os mesmos campos.', go:()=>{ tGo('adm','pedidos'); modalPedidoForm(null, tPre()); }, sel:'#fPed'},
+  {t:'Buscar um pedido', d:'Digite o número do pedido, o nome do cliente ou o número do lote.', go:()=>tGo('adm','pedidos'), sel:'#pedBusca'},
+  {t:'Situação e lote', d:'A coluna Produção mostra o lote e a data em que foi ou será produzido. A Situação vai de “Aguardando programação” (vermelho) até “Pronto p/ expedir” (verde).', go:()=>tGo('adm','pedidos'), sel:'main table'},
+  {t:'Passar o lote ao comercial', d:'Abra o pedido e clique em Copiar texto. Ele já vem com cada produto, lote e data de produção, pronto para colar.', go:()=>{ tGo('adm','pedidos'); const p = Object.values(S.pedidos).find(p => statusPedido(p)==='pronto') || Object.values(S.pedidos)[0]; modalPedido(p.id); }, sel:'#txtCom'},
+  {t:'Calendário', d:'Para prometer prazo ao cliente, veja aqui o que está programado em cada dia. Para mudar uma data, fale com a produção.', go:()=>tGo('adm','calendario'), sel:'.cal'}
+ ]},
+ diretor:{nome:'Diretor', steps:[
+  {t:'Faixa de aviso', d:'Enquanto houver compra sem resposta, esta faixa vermelha aparece em todas as telas. O número também aparece no menu Compras e na aba do navegador.', go:()=>{ tSC(); tGo('diretor','painel'); }, sel:'.banner'},
+  {t:'Lembrete', d:'Ao entrar, e a cada 30 minutos, o sistema abre este lembrete. Clique em Responder ou em Lembrar mais tarde.', go:()=>{ tSC(); tGo('diretor','painel'); LEMBRETE_EM = 0; lembrarDiretor(true); }, sel:'#modal'},
+  {t:'Responder a solicitação', d:'Escolha a situação (Em cotação, Comprado ou Recusar). Se comprou, a previsão de entrega é obrigatória. Clique em Salvar resposta: a produção vê na hora.', go:()=>{ tSC(); tGo('diretor','painel'); modalCompra(comprasL().find(c => c.status==='solicitada').id); }, sel:'#modal .panel'},
+  {t:'Painel do dia', d:'Produzido hoje, demanda sem programação, pedidos prontos e matéria-prima a repor. Abaixo ficam a produção dos últimos 14 dias e os próximos 7 dias.', go:()=>tGo('diretor','painel'), sel:'.g-kpi'},
+  {t:'Compras', d:'Acompanhe todas as solicitações: aguardando você, em aberto e recebidas. Clique em uma para ver o histórico completo.', go:()=>tGo('diretor','compras'), sel:'main .panel'},
+  {t:'Análise: filtros', d:'Escolha o período, o agrupamento (dia, semana, mês, ano) e, se quiser, um produto.', go:()=>tGo('diretor','analise'), sel:'.page-head .actions'},
+  {t:'Análise: indicadores', d:'Cada número vem comparado com o período anterior: produção, batidas, aproveitamento da batida, pedidos, dias até a produção e compras no prazo.', go:()=>tGo('diretor','analise'), sel:'main .g-kpi'},
+  {t:'Análise: ao longo do tempo', d:'Produção × pedidos por período, comparativo entre anos, consumo de matéria-prima e desempenho de cada fornecedor.', go:()=>tGo('diretor','analise'), sel:'main section.panel'}
+ ]}
+};
+let TR = null;
+function tourMenu(){
+  openModal(`
+    <div class="modal-h"><div><div class="eyebrow">Treinamento guiado</div><h2>Escolha o seu perfil</h2></div><button class="btn ghost" data-act="close" aria-label="Fechar">✕</button></div>
+    <div class="modal-b"><p class="muted" style="margin:0">O sistema vai abrir cada tela e mostrar onde clicar, passo a passo. Nada é gravado no sistema real: isto é a demonstração.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      ${[['producao','Produção','Responsável da produção: pedidos, batidas, lotes, estoque e compras'],['adm','Administrativo','Comercial e escritório: lança pedidos e acompanha lote e situação'],['diretor','Diretor','Gestão: responde compras e acompanha os números']].map(([k,n,d]) =>
+        `<button class="tile" data-act="tourStart" data-k="${k}" style="min-height:0"><b>${n}</b><span class="small muted" style="font-weight:400">${d}</span><span class="cnt" style="color:var(--accent)">${TOUR[k].steps.length} passos →</span></button>`).join('')}
+      </div></div>`, 'wide');
+}
+function tourStart(k){ TR = {k, i:0, perfil0:PERFIL}; tourShow(); }
+function tourEnd(){ const p0 = TR?.perfil0 || 'producao'; TR = null; $('#tourBox')?.remove(); $('#tourSpot')?.remove(); closeModal(); PERFIL = p0; VIEW = viewPadrao(); try { history.replaceState(null,'','#'+VIEW); } catch(_){} render(); toast('Treinamento encerrado'); }
+function tourShow(){
+  const T = TOUR[TR.k], s = T.steps[TR.i];
+  try { s.go(); } catch(e) { console.warn(e); }
+  requestAnimationFrame(() => setTimeout(() => {
+    const el = s.sel.split(',').map(x => q1(x.trim())).find(Boolean);
+    let spot = $('#tourSpot'); if (!spot){ spot = document.createElement('div'); spot.id = 'tourSpot'; document.body.appendChild(spot); }
+    if (el){ el.scrollIntoView({block:'center', behavior:'instant'}); const r = el.getBoundingClientRect(), pad = 8;
+      Object.assign(spot.style, {display:'block', left:(r.left-pad)+'px', top:Math.max(4,r.top-pad)+'px', width:(r.width+pad*2)+'px', height:Math.min(r.height+pad*2, innerHeight-8)+'px'}); }
+    else spot.style.display = 'none';
+    let box = $('#tourBox'); if (!box){ box = document.createElement('div'); box.id = 'tourBox'; document.body.appendChild(box); }
+    const n = T.steps.length;
+    box.innerHTML = `<div class="eyebrow">Treinamento · ${T.nome} · passo ${TR.i+1} de ${n}</div>
+      <div class="tbar"><i style="width:${(TR.i+1)/n*100}%"></i></div>
+      <h3>${esc(s.t)}</h3><p>${esc(s.d)}</p>
+      <div class="actions" style="justify-content:space-between"><button class="btn sm ghost" data-act="tourEnd">Sair</button>
+      <span class="actions">${TR.i?'<button class="btn sm" data-act="tourPrev">← Anterior</button>':''}<button class="btn sm pri" data-act="tourNext">${TR.i<n-1?'Próximo →':'Concluir'}</button></span></div>`;
+    const r = el ? el.getBoundingClientRect() : null, bw = Math.min(380, innerWidth-24);
+    const right = !r || r.right < innerWidth - bw - 40 || r.left > bw + 40 ? (r && r.left > bw + 40 && r.right > innerWidth - bw - 40 ? 'left' : 'right') : 'right';
+    box.style.left = right==='left' ? '16px' : ''; box.style.right = right==='right' ? '16px' : '';
+    $('#tourNext, [data-act="tourNext"]')?.focus();
+  }, 120));
+}
+
+function sessionStorageGet(k){ try { return sessionStorage.getItem(k); } catch(e){ return '1'; } }
+function sessionStorageSet(k,v){ try { sessionStorage.setItem(k,v); } catch(e){} }
+
 /* ---------- modal genérico ---------- */
 function openModal(html, size=''){
   closeModal();
@@ -1850,6 +2234,11 @@ const ACT = {
   resetDemo: (d, el) => { if (el.dataset.ok){ S = seedDemo(); saveLocal(); closeModal(); render(); toast('Dados de exemplo restaurados'); } else { el.dataset.ok='1'; el.textContent='Confirmar: apagar e restaurar'; } },
   sair: () => auth.signOut(),
   importar: () => modalImportar(false),
+  tourMenu: () => tourMenu(),
+  tourStart: d => { closeModal(); tourStart(d.k); },
+  tourEnd: () => tourEnd(),
+  tourNext: () => { if (TR.i < TOUR[TR.k].steps.length-1){ TR.i++; tourShow(); } else { tourEnd(); toast('Treinamento concluído'); } },
+  tourPrev: () => { if (TR.i > 0){ TR.i--; tourShow(); } },
   ir: d => { location.hash = d.k; },
   hojeLote: async (d, el) => { if (!el.dataset.ok){ el.dataset.ok='1'; el.textContent = `Confirmar lote ${S.config.proximoLote}`; el.insertAdjacentHTML('afterend','<span class="small muted" style="max-width:180px">O número não poderá ser mudado depois.</span>'); return; }
     try { const n = await Store.gerarLote(d.id); toast(`Lote ${n} gerado. Anote no pedido.`); } catch(e){ toast(e.message); } },
@@ -1869,6 +2258,13 @@ const ACT = {
   salvarEmails: async () => { await Store.setConfig({emailDiretor:$('#cfgMailDir').value.trim(), emailProducao:$('#cfgMailProd').value.trim()}); toast('E-mails salvos'); },
   revisarImp: d => { const r = window._imp[+d.k]; modalPedidoForm(null, {...r, itens: r.itens.length ? r.itens.map(i=>({produtoId:i.produtoId, qtd:i.qtd})) : [{produtoId:'', qtd:0}]}, +d.k); },
   lancarImp: d => lancarImp(+d.k),
+  fixCod: d => fixCodigo(+d.k, +d.j),
+  fichaFoto: () => modalFicha(),
+  fichaNova: () => modalFicha(),
+  fichaZoom: () => FICHA?.foto && window.open(FICHA.foto, '_blank'),
+  fichaRm: d => { fichaColher(); FICHA.itens.splice(+d.k, 1); renderFicha(); },
+  fichaAdd: () => { fichaColher(); FICHA.itens.push({material:'', fabricante:'', qtd:0, lido:'', mpId:''}); renderFicha(); },
+  fichaSalvar: (d, el) => salvarFicha(el),
   lancarTodosImp: async () => { const ks = window._imp.map((r,k)=>k).filter(k => statusImp(window._imp[k])[0]==='Pronto para lançar'); await Store.putMany(ks.map(k => ['pedidos', pedidoDeImp(window._imp[k])])); ks.forEach(k => window._imp[k].lancado = true); modalImportar(true); toast(`${ks.length} pedidos lançados`); },
   estFiltro: d => { EST_FILTRO = d.k; render(); },
   mpDet: d => modalMPDet(d.id),
@@ -1891,7 +2287,7 @@ document.addEventListener('input', e => { if (e.target.id==='pedBusca'){ PED_BUS
 document.addEventListener('change', e => { if (['anPer','anGrp','anProd'].includes(e.target.id)){ AN[{anPer:'per',anGrp:'grp',anProd:'prod'}[e.target.id]] = e.target.value; render(); return; }
   if (e.target.id==='detSel'){ SIMPLES = !e.target.checked; try { localStorage.setItem('qpcp-detalhes', SIMPLES?'0':'1'); } catch(_){} render(); return; }
   if (e.target.id==='perfilSel'){ VIEW = {diretor:'painel', adm:'pedidos'}[e.target.value] || 'inicio'; try { history.replaceState(null,'','#'+VIEW); } catch(_){} PERFIL = e.target.value; render(); lembrarDiretor(true); } });
-window.addEventListener('hashchange', () => { VIEW = location.hash.slice(1); if (!VIEWS.includes(VIEW)) VIEW=viewPadrao(); closeModal(); render(); });
+window.addEventListener('hashchange', () => { const th = location.hash.match(/^#treino-(producao|adm|diretor)$/); if (th && MODE==='local'){ tourStart(th[1]); return; } VIEW = location.hash.slice(1); if (!VIEWS.includes(VIEW)) VIEW=viewPadrao(); closeModal(); render(); });
 
 /* ---------- dados iniciais ---------- */
 function seedBase(){
@@ -2011,7 +2407,11 @@ function telaLogin(msg){
   $('#root').innerHTML = `<div class="login"><form class="panel" id="fLogin"><div class="panel-h"><div><b style="font-family:var(--f-display);font-size:1.2rem">Quimivet PCP</b><div class="small muted">Entre com seu e-mail da empresa</div></div></div>
     <div class="panel-b grid" style="gap:12px"><label class="f">E-mail<input id="lgEmail" type="email" required autocomplete="username"></label><label class="f">Senha<input id="lgSenha" type="password" required autocomplete="current-password"></label>
     <div class="err" id="lgErr">${esc(msg||'')}</div><button class="btn pri" type="submit">Entrar</button></div></form></div>`;
-  $('#fLogin').addEventListener('submit', async e => { e.preventDefault(); try { await auth.signInWithEmailAndPassword($('#lgEmail').value, $('#lgSenha').value); } catch(err){ $('#lgErr').textContent = 'E-mail ou senha incorretos.'; } });
+  $('#fLogin').addEventListener('submit', async e => { e.preventDefault(); try { await auth.signInWithEmailAndPassword($('#lgEmail').value, $('#lgSenha').value); } catch(err){ const c = err.code || '';
+    $('#lgErr').textContent = ({'auth/invalid-credential':'E-mail ou senha incorretos.', 'auth/wrong-password':'E-mail ou senha incorretos.', 'auth/user-not-found':'Este e-mail não está cadastrado no Firebase (Authentication → Usuários).',
+      'auth/invalid-email':'O e-mail digitado não é válido.', 'auth/operation-not-allowed':'O login por e-mail e senha não está ativado no Firebase (Authentication → Método de login).',
+      'auth/network-request-failed':'Sem conexão com o Firebase. Verifique a internet ou se a rede da empresa bloqueia os serviços do Google.', 'auth/too-many-requests':'Muitas tentativas seguidas. Espere alguns minutos ou redefina a senha.',
+      'auth/unauthorized-domain':'Este endereço não está autorizado no Firebase (Authentication → Configurações → Domínios autorizados).'})[c] || ('Não foi possível entrar: ' + (c || err.message)); } });
 }
 async function initFirebase(){
   $('#root').innerHTML = '<div class="empty">Conectando…</div>';
@@ -2044,7 +2444,9 @@ function ofertarSeed(){
 (function start(){
   VIEW = location.hash.slice(1); if (!VIEWS.includes(VIEW)) VIEW=viewPadrao();
   if (MODE==='fb'){ initFirebase().catch(e => { $('#root').innerHTML = `<div class="empty">Não foi possível conectar ao Firebase: ${esc(e.message)}</div>`; }); return; }
+  const th = location.hash.match(/^#treino-(producao|adm|diretor)$/); if (th) VIEW = 'inicio';
   S = loadLocal() || seedDemo(); S.movimentos ||= {}; S.compras ||= {}; saveLocal(); READY = true; render();
+  if (th) setTimeout(() => tourStart(th[1]), 300); else if (!sessionStorageGet('qpcp-tour-visto')) setTimeout(() => { if (!$('#overlay')) { sessionStorageSet('qpcp-tour-visto','1'); tourMenu(); } }, 900);
 })();
 </script>
 
